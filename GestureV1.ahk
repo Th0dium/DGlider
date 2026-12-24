@@ -57,6 +57,9 @@ $^!8::HandleMouseAction("^!8")
 $^!9::HandleMouseAction("^!9")
 $^!0::HandleMouseAction("^!0")
 
+; Win+Esc: gestures off / back on. A plain key, so it takes no gesture slot.
+#Esc::ToggleOff()
+
 ; Mouse button gestures (managed dynamically by profile)
 ; Bindings are set via SetupMouseButtonHotkeys/ApplyProfileHotkeys.
 ; Labels for handlers are defined here:
