@@ -32,6 +32,8 @@ ProdTimer_HideTick := 0
 ProdTimer_GuiHwnd := 0
 ProdTimerDisplayCtrl := ""
 
+MigrateSnippets()
+
 ; Initialize mouse-button hotkeys based on current profile
 SetupMouseButtonHotkeys()
 
@@ -671,10 +673,8 @@ return
 ; Trigger: ^!5 UP
 ; Behavior: copies the current selection first, then shows OSD and waits for
 ;           ONE key (suppressed, not typed), saving the copied text into
-;           snippets.ini under [Snippets] key=<char>.
+;           that key's own file (see SnippetPath).
 SnippetRecord() {
-    snippetFile := A_ScriptDir "\snippets.ini"
-
     ; Copy the current selection before showing any prompt so the active
     ; window keeps focus while Ctrl+C runs.
     oldClip := ClipboardAll
@@ -698,8 +698,8 @@ SnippetRecord() {
     Gui, SnipRec:Color, 1E6FC8
     Gui, SnipRec:Show, AutoSize xCenter y50, DGlider Snippet Record
 
-    ; Capture one key, suppressed by default (L1 = 1 char, T3 = 3s timeout)
-    Input, pressedKey, L1 T3
+    ; Capture one key, suppressed by default (L1 = 1 char, T3 = 3s timeout, Esc cancels)
+    Input, pressedKey, L1 T3, {Esc}
     Gui, SnipRec:Destroy
 
     if (pressedKey = "") {
@@ -707,11 +707,11 @@ SnippetRecord() {
         return
     }
 
-    ; Save to snippets.ini
-    ; Newlines must be escaped as literal \n to survive IniWrite
-    safeText := StrReplace(clipText, "`n", "\n")
-    safeText := StrReplace(safeText, "`r", "")
-    IniWrite, %safeText%, %snippetFile%, Snippets, %pressedKey%
+    if (!SnippetWrite(pressedKey, clipText)) {
+        TrayTip, DGlider Snippets, Could not save the snippet., 2000
+        Log("SnippetRecord: could not write key='" pressedKey "'")
+        return
+    }
 
     Log("SnippetRecord: saved key='" pressedKey "' (" StrLen(clipText) " chars)")
 }
@@ -721,8 +721,6 @@ SnippetRecord() {
 ; Behavior: shows OSD, waits for ONE key (suppressed), loads the snippet,
 ;           sets clipboard = snippet, sends Ctrl+V, then restores clipboard.
 SnippetPaste() {
-    snippetFile := A_ScriptDir "\snippets.ini"
-
     ; Show OSD prompt
     Gui, SnipPaste:Destroy
     Gui, SnipPaste:New, +AlwaysOnTop +ToolWindow -Caption
@@ -732,7 +730,7 @@ SnippetPaste() {
     Gui, SnipPaste:Show, AutoSize xCenter y50, DGlider Snippet Paste
 
     ; Capture one key, suppressed
-    Input, pressedKey, L1 T3
+    Input, pressedKey, L1 T3, {Esc}
     Gui, SnipPaste:Destroy
 
     if (pressedKey = "") {
@@ -740,17 +738,11 @@ SnippetPaste() {
         return
     }
 
-    ; Load from snippets.ini
-    IniRead, safeText, %snippetFile%, Snippets, %pressedKey%, %A_Space%
-    safeText := Trim(safeText)
-
-    if (safeText = "" || safeText = "ERROR") {
+    snippetText := SnippetRead(pressedKey)
+    if (snippetText = "") {
         Log("SnippetPaste: no entry for key='" pressedKey "'")
         return
     }
-
-    ; Unescape newlines
-    snippetText := StrReplace(safeText, "\n", "`n")
 
     ; Backup current clipboard, paste snippet, then restore
     oldClip := ClipboardAll
@@ -764,14 +756,77 @@ SnippetPaste() {
     Log("SnippetPaste: pasted key='" pressedKey "' (" StrLen(snippetText) " chars)")
 }
 
-; SnippetReset: deletes the snippets.ini file to clear all saved snippets.
+; SnippetReset: moves all saved snippets to the Recycle Bin.
 SnippetReset() {
-    snippetFile := A_ScriptDir "\snippets.ini"
-    if FileExist(snippetFile) {
-        FileDelete, %snippetFile%
-        TrayTip, DGlider Snippets, All snippets have been reset., 2000
-        Log("SnippetReset: deleted snippets.ini")
+    snippetDir := A_ScriptDir "\snippets"
+    if FileExist(snippetDir) {
+        FileRecycle, %snippetDir%
+        if (ErrorLevel) {
+            Log("SnippetReset: could not recycle the snippets folder")
+            return
+        }
+        TrayTip, DGlider Snippets, All snippets moved to the Recycle Bin., 2000
+        Log("SnippetReset: recycled the snippets folder")
     }
+}
+
+; One UTF-8 file per key, named by character code because Windows file names
+; ignore case and cannot contain characters like ? or *. Example: a = 0061.txt
+SnippetPath(key) {
+    return A_ScriptDir "\snippets\" Format("{:04X}", Ord(key)) ".txt"
+}
+
+SnippetWrite(key, text) {
+    FileCreateDir, %A_ScriptDir%\snippets
+    file := FileOpen(SnippetPath(key), "w", "UTF-8")
+    if (!IsObject(file))
+        return false
+    file.Write(text)
+    file.Close()
+    return true
+}
+
+SnippetRead(key) {
+    path := SnippetPath(key)
+    if (!FileExist(path)) {
+        ; Empty slot: try the other case, so "A" still finds a snippet saved under "a".
+        StringLower, other, key
+        if (other == key)
+            StringUpper, other, key
+        path := SnippetPath(other)
+    }
+    file := FileOpen(path, "r", "UTF-8")
+    if (!IsObject(file))
+        return ""
+    text := file.Read()
+    file.Close()
+    return text
+}
+
+; One-time move from the old snippets.ini, which is kept as snippets.ini.bak.
+MigrateSnippets() {
+    iniFile := A_ScriptDir "\snippets.ini"
+    if (!FileExist(iniFile))
+        return
+    IniRead, lines, %iniFile%, Snippets
+    count := 0, skipped := 0
+    Loop, Parse, lines, `n
+    {
+        ; Each line is <one character>=<text>, with line breaks stored as \n.
+        ; A slot saved with Esc has no character here and could never be pasted.
+        if (SubStr(A_LoopField, 2, 1) != "=") {
+            skipped++
+            continue
+        }
+        text := StrReplace(Trim(SubStr(A_LoopField, 3)), "\n", "`r`n")
+        if (!SnippetWrite(SubStr(A_LoopField, 1, 1), text)) {
+            Log("MigrateSnippets: write failed, keeping snippets.ini")
+            return
+        }
+        count++
+    }
+    FileMove, %iniFile%, %iniFile%.bak
+    Log("MigrateSnippets: moved " count ", skipped " skipped)
 }
 
 

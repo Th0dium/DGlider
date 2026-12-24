@@ -85,6 +85,15 @@ The `Off` profile turns off gestures on the mouse buttons, so they work as norma
 - `fn:WorkTimerToggle` — toggle work timer start/pause and show its OSD for 3 seconds.
 - `fn:WorkTimerShow` — show timer OSD for 3 seconds without changing timer state.
 - `fn:WorkTimerReset` — if OSD is visible and paused: reset to `00:00:00`; if timer is running: subtract 10 seconds (floor at `00:00:00`).
+- `fn:SnippetRecord` — copy the selected text, then press a key to save it under that key (Esc cancels).
+- `fn:SnippetPaste` — press a key to paste the snippet saved under it.
+- `fn:SnippetReset` — move all saved snippets to the Recycle Bin.
+
+## Snippets
+
+- Each snippet is a UTF‑8 text file in the `snippets` folder, named by character code (`a` = `0061.txt`), so you can edit or back them up.
+- `a` and `A` are separate slots. If one is empty, the other is used.
+- An old `snippets.ini` is converted on the next start and kept as `snippets.ini.bak`.
 
 ## Volume OSD Notes
 
