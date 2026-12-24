@@ -72,7 +72,7 @@ default=^!5
 - Select a profile via gesture mapped to `fn:SelectProfile` (opens a two‑column selector GUI) or `fn:ProfilePrompt` (input box).
 - The script logs active profile per gesture for transparency.
 
-The `Off` profile turns off gestures on the mouse buttons, so they work as normal. Press `Ctrl+Alt+7` (`fn:ToggleOff`) to switch it on, and again to go back.
+The `Off` profile turns off gestures on the mouse buttons, so they work as normal. Press `Win+Esc` (or map a gesture to `fn:ToggleOff`) to switch it on, and again to go back.
 
 ## Built‑in Functions
 
