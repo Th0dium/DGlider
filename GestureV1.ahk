@@ -31,11 +31,16 @@ ProdTimer_Visible := 0
 ProdTimer_HideTick := 0
 ProdTimer_GuiHwnd := 0
 ProdTimerDisplayCtrl := ""
+EnvGet, UserProfile, USERPROFILE
+ScreenshotDir := UserProfile "\Pictures\DGlider" ; used by fn:SCI, personal.ahk can change it
 
 MigrateSnippets()
 
 ; Initialize mouse-button hotkeys based on current profile
 SetupMouseButtonHotkeys()
+
+; Your own settings and hotkeys (optional, ignored by Git). Put settings above hotkeys in it.
+#Include *i %A_ScriptDir%\personal.ahk
 
 ;--------------------------------- Key pickup ------------------------------------
 
@@ -197,9 +202,10 @@ ApplyProfileHotkeys() {
 ;----------------------------------- Functions -----------------------------------
 
 SCI() {
+    global ScreenshotDir
     FormatTime, timestamp,, yyyy-MM-dd_HH-mm-ss
-    savePath := "C:\EpsteinBackupDrive\SavedPictures\" . timestamp . ".png"
-    FileCreateDir, C:\EpsteinBackupDrive\SavedPictures
+    savePath := ScreenshotDir "\" timestamp ".png"
+    FileCreateDir, %ScreenshotDir%
     StringReplace, savePathPS, savePath, \, \\, All
     psCommand =
     (
@@ -828,23 +834,3 @@ MigrateSnippets() {
     FileMove, %iniFile%, %iniFile%.bak
     Log("MigrateSnippets: moved " count ", skipped " skipped)
 }
-
-
-; ----------------------------------------------------------------------
-
-; This is for my personal use, delete it if you want, This sections should be keep at the bottom
-; Japanese keyboard remappings
-SC07B::SnippetPaste()
-+SC07B::SnippetRecord()
-!#SC07B::SnippetReset()
-SC079::Send, {Backspace}        ; Second key = Spacebar
-
-SC070::Send, {Backspace}    ; Always send Ctrl+Backspace
-+SC070::Send, {Backspace}  ; Always send Ctrl+Backspace
-^SC070::Send, ^{Backspace}  ; Always send Ctrl+Backspace
-
-^SC07D::Send, ^{Backspace}  ; Always send Ctrl+Backspace
-SC07D::Send, {Backspace}    ; Always send Ctrl+Backspace
-+SC07D::Send, {Backspace}  ; Always send Ctrl+Backspace
-
-^Space:: send _

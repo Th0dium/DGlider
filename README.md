@@ -15,7 +15,6 @@ DGlider is a modular mouse-gesture engine for Windows (AutoHotkey v1) with a fle
 
 Prerequisites
 - AutoHotkey v1
-- Python 3.x (for the separate GUI, if used)
 
 Quick Start
 1. Run `GestureV1.ahk` to activate gestures.
@@ -80,14 +79,26 @@ The `Off` profile turns off gestures on the mouse buttons, so they work as norma
 - `fn:SelectProfile` — open the profile selector GUI (two columns of buttons).
 - `fn:ProfilePrompt` — prompt to enter/select a profile by name.
 - `fn:TypeText` — prompt for text and type it raw.
-- `fn:SCI` — save clipboard image to `C:\EpsteinBackupDrive\SavedPictures\yyyy-MM-dd_HH-mm-ss.png`.
+- `fn:SCI` — save clipboard image to `Pictures\DGlider\yyyy-MM-dd_HH-mm-ss.png` in your user folder (change it in `personal.ahk`).
 - `fn:VolumeOSD` — show a simple volume OSD at the bottom‑left; use mouse wheel to adjust.
 - `fn:WorkTimerToggle` — toggle work timer start/pause and show its OSD for 3 seconds.
 - `fn:WorkTimerShow` — show timer OSD for 3 seconds without changing timer state.
 - `fn:WorkTimerReset` — if OSD is visible and paused: reset to `00:00:00`; if timer is running: subtract 10 seconds (floor at `00:00:00`).
+- `fn:ScreenRotateOSD` — move the mouse up, down, left or right within half a second to rotate that screen.
 - `fn:SnippetRecord` — copy the selected text, then press a key to save it under that key (Esc cancels).
 - `fn:SnippetPaste` — press a key to paste the snippet saved under it.
 - `fn:SnippetReset` — move all saved snippets to the Recycle Bin.
+
+## Personal Settings
+
+Create `personal.ahk` next to `GestureV1.ahk` for your own settings and hotkeys. It loads if it exists, and Git ignores it. Put settings above hotkeys:
+
+```
+ScreenshotDir := "D:\Screenshots"
+
+^+v::SnippetPaste()
+^+c::SnippetRecord()
+```
 
 ## Snippets
 
