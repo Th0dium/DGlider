@@ -72,11 +72,12 @@ default=^!5
 - Select a profile via gesture mapped to `fn:SelectProfile` (opens a two‑column selector GUI) or `fn:ProfilePrompt` (input box).
 - The script logs active profile per gesture for transparency.
 
-The `Off` profile turns off gestures on the mouse buttons, so they work as normal.
+The `Off` profile turns off gestures on the mouse buttons, so they work as normal. Press `Ctrl+Alt+7` (`fn:ToggleOff`) to switch it on, and again to go back.
 
 ## Built‑in Functions
 
 - `fn:SelectProfile` — open the profile selector GUI (two columns of buttons).
+- `fn:ToggleOff` — switch to the `Off` profile, or back to the profile used before it.
 - `fn:ProfilePrompt` — prompt to enter/select a profile by name.
 - `fn:TypeText` — prompt for text and type it raw.
 - `fn:SCI` — save clipboard image to `Pictures\DGlider\yyyy-MM-dd_HH-mm-ss.png` in your user folder (change it in `personal.ahk`).

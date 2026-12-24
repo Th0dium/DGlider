@@ -13,6 +13,7 @@ MoveThreshold := 30 ;
 
 ; Profile support
 ActiveProfile := "dglider"
+LastProfile := ActiveProfile ; the profile ToggleOff returns to
 
 IniRead, _cfgProfile, %A_ScriptDir%\gesture_config.ini, Settings, ActiveProfile, %ActiveProfile%
 if (_cfgProfile != "")
@@ -593,15 +594,23 @@ GetProfiles() {
 }
 
 ProfileSet(name) {
-    global ActiveProfile
+    global ActiveProfile, LastProfile
     if (name = "")
         return
+    if (ActiveProfile != "Off")
+        LastProfile := ActiveProfile
     ActiveProfile := name
     IniWrite, %name%, %A_ScriptDir%\gesture_config.ini, Settings, ActiveProfile
     TrayTip, DGlider, Active profile: %name%, 1500
     Log("Switched profile -> " name)
     ; Ensure mouse-button hotkeys reflect current profile state
     ApplyProfileHotkeys()
+}
+
+; Switch to the Off profile, or back to the profile used before it.
+ToggleOff() {
+    global ActiveProfile, LastProfile
+    ProfileSet(ActiveProfile = "Off" ? LastProfile : "Off")
 }
 
 ; Backward-compatible entry point: show selector instead of cycling
