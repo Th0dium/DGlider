@@ -8,8 +8,8 @@ DGlider is a modular mouse-gesture engine for Windows (AutoHotkey v1) with a fle
 - Per‑hotkey gesture mapping (keyboard combos and mouse buttons)
 - Action types: send key sequences or call built‑in functions (`fn:Name`)
 - Profiles: multiple profiles in one INI, with per‑profile hotkey sections
-- Per‑profile disabled hotkeys (choose which hotkeys are untracked)
-- Logging for debugging (Desktop\Log\gesture_log.txt)
+- `Off` profile that gives the mouse buttons back to Windows
+- Logging for debugging (%LOCALAPPDATA%\DGlider\gesture_log.txt)
 
 ## Getting Started
 
@@ -73,14 +73,7 @@ default=^!5
 - Select a profile via gesture mapped to `fn:SelectProfile` (opens a two‑column selector GUI) or `fn:ProfilePrompt` (input box).
 - The script logs active profile per gesture for transparency.
 
-Per‑Profile Disabled Hotkeys
-- Each profile can disable any subset of gesture hotkeys so they are not tracked (pass‑through behavior).
-- Section: `Profile_<profile>_Disabled` with `Keys` listing the disabled hotkeys.
-- Format: comma/pipe/semicolon separated; case‑insensitive. Examples:
-  - Mouse only: `Keys={mbutton},{rbutton}`
-  - XButtons: `Keys={xbutton1},{xbutton2}`
-  - Specific keys: `Keys=^!5,^!6`
-  - Disable all (like Off): `Keys=^!1,^!2,^!3,^!4,^!5,^!6,^!7,^!8,{mbutton},{rbutton},{xbutton1},{xbutton2}`
+The `Off` profile turns off gestures on the mouse buttons, so they work as normal.
 
 ## Built‑in Functions
 
@@ -102,5 +95,5 @@ Per‑Profile Disabled Hotkeys
 
 - Use `{}` for “no action” to keep INI fields explicit and avoid parse quirks.
 - You can assign mouse buttons and keyboard combos in the same profile.
-- Logs live at Desktop\Log\gesture_log.txt for troubleshooting.
+- Logs live at %LOCALAPPDATA%\DGlider\gesture_log.txt for troubleshooting.
 

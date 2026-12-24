@@ -3,6 +3,7 @@
 #SingleInstance Force
 SendMode, Input
 SetWorkingDir, %A_ScriptDir%
+CoordMode, Mouse, Screen ; compare mouse positions with window/monitor positions
 #InstallMouseHook
 ;----------------------------------- Variables -----------------------------------
 
@@ -36,16 +37,17 @@ SetupMouseButtonHotkeys()
 
 ;--------------------------------- Key pickup ------------------------------------
 
-^!1::HandleMouseAction("^!1")
-^!2::HandleMouseAction("^!2")
-^!3::HandleMouseAction("^!3")
-^!4::HandleMouseAction("^!4")
-^!5::HandleMouseAction("^!5")
-^!6::HandleMouseAction("^!6")
-^!7::HandleMouseAction("^!7")
-^!8::HandleMouseAction("^!8")
-^!9::HandleMouseAction("^!9")
-^!0::HandleMouseAction("^!0")
+; $ = ignore keys sent by this script, so default=^!5 on ^!5 cannot trigger itself.
+$^!1::HandleMouseAction("^!1")
+$^!2::HandleMouseAction("^!2")
+$^!3::HandleMouseAction("^!3")
+$^!4::HandleMouseAction("^!4")
+$^!5::HandleMouseAction("^!5")
+$^!6::HandleMouseAction("^!6")
+$^!7::HandleMouseAction("^!7")
+$^!8::HandleMouseAction("^!8")
+$^!9::HandleMouseAction("^!9")
+$^!0::HandleMouseAction("^!0")
 
 ; Mouse button gestures (managed dynamically by profile)
 ; Bindings are set via SetupMouseButtonHotkeys/ApplyProfileHotkeys.
@@ -75,7 +77,8 @@ XButton2::HandleMouseAction("{xbutton2}")
 Log(msg) {
     static logFile
     if (!logFile) {
-        logDir := A_Desktop "\Log"
+        EnvGet, localAppData, LOCALAPPDATA ; not the Desktop: OneDrive may sync it
+        logDir := localAppData "\DGlider"
         IfNotExist, %logDir%
             FileCreateDir, %logDir%
         logFile := logDir "\gesture_log.txt"
@@ -85,17 +88,18 @@ Log(msg) {
 
 getAction(hotkey, direction) {
     global ActiveProfile
+    ; %A_Space% = blank default; without it IniRead returns the text ERROR, which would be typed.
     ; 1) New scheme: section = Profile_<profile>_Hotkey_<hotkey>, key = <direction>
     section := "Profile_" ActiveProfile "_Hotkey_" hotkey
-    IniRead, value, %A_ScriptDir%\gesture_config.ini, %section%, %direction%,
+    IniRead, value, %A_ScriptDir%\gesture_config.ini, %section%, %direction%, %A_Space%
     if (value != "")
         return value
     ; 2) Old scheme (namespaced key inside Hotkey_ section): <profile>.<direction>
-    IniRead, value2, %A_ScriptDir%\gesture_config.ini, Hotkey_%hotkey%, %ActiveProfile%.%direction%,
+    IniRead, value2, %A_ScriptDir%\gesture_config.ini, Hotkey_%hotkey%, %ActiveProfile%.%direction%, %A_Space%
     if (value2 != "")
         return value2
     ; 3) Legacy fallback: plain <direction>
-    IniRead, value3, %A_ScriptDir%\gesture_config.ini, Hotkey_%hotkey%, %direction%,
+    IniRead, value3, %A_ScriptDir%\gesture_config.ini, Hotkey_%hotkey%, %direction%, %A_Space%
     return value3
 }
 
@@ -217,7 +221,7 @@ TypeText() {
     InputBox, userText, Type Text, Enter text to type:, , 400, 150
 
     if (ErrorLevel = 0 && userText != "") {
-        Log("TypeText function called - Text: " userText)
+        Log("TypeText function called - " StrLen(userText) " chars")
 
         SendRaw, %userText%
     }
@@ -472,7 +476,7 @@ ScreenRotateOSD() {
         RotateDisplay(180, targetDisplay)
     } else if (direction = "right") {
         result := RotateDisplay(90, targetDisplay)
-        if (result = 2) {
+        if (result = -2) {
             Log("ScreenRotateOSD: portrait unsupported, fallback right -> 0")
             RotateDisplay(0, targetDisplay)
         }
@@ -480,7 +484,7 @@ ScreenRotateOSD() {
         RotateDisplay(0, targetDisplay)
     } else if (direction = "left") {
         result := RotateDisplay(270, targetDisplay)
-        if (result = 2) {
+        if (result = -2) {
             Log("ScreenRotateOSD: portrait unsupported, fallback left -> 180")
             RotateDisplay(180, targetDisplay)
         }
@@ -513,7 +517,8 @@ RotateDisplay(angle, deviceName:="") {
         return 3
     }
 
-    dmSize := (A_PtrSize = 8) ? 220 : 156
+    ; Offsets below are for the Unicode struct (DEVMODEW, 220 bytes on 32- and 64-bit).
+    dmSize := 220
     VarSetCapacity(dm, dmSize, 0)
     NumPut(dmSize, dm, 68, "UShort") ; dmSize
 
@@ -535,8 +540,8 @@ RotateDisplay(angle, deviceName:="") {
         return 0
     }
 
-    curW := NumGet(dm, 108, "UInt")
-    curH := NumGet(dm, 112, "UInt")
+    curW := NumGet(dm, 172, "UInt")
+    curH := NumGet(dm, 176, "UInt")
     curPortrait := (curOrient = 1 || curOrient = 3)
     newPortrait := (newOrient = 1 || newOrient = 3)
 
@@ -545,8 +550,8 @@ RotateDisplay(angle, deviceName:="") {
 
     if (curPortrait != newPortrait) {
         ; Swap width/height when rotating between landscape/portrait
-        NumPut(curH, dm, 108, "UInt")
-        NumPut(curW, dm, 112, "UInt")
+        NumPut(curH, dm, 172, "UInt")
+        NumPut(curW, dm, 176, "UInt")
         dmFields |= DM_PELSWIDTH | DM_PELSHEIGHT
     }
 
@@ -561,7 +566,7 @@ RotateDisplay(angle, deviceName:="") {
     Log("RotateDisplay result: " result " -> angle " angle)
     if (result = 1) {
         MsgBox, 48, DGlider, Display rotation applied. A restart may be required.
-    } else if (result = 2) {
+    } else if (result = -2) {
         MsgBox, 48, DGlider, Rotation not supported for this display/driver (portrait mode may be unavailable).
     } else if (result != 0) {
         MsgBox, 16, DGlider, Display rotation failed. Result code: %result%
@@ -693,8 +698,8 @@ SnippetRecord() {
     Gui, SnipRec:Color, 1E6FC8
     Gui, SnipRec:Show, AutoSize xCenter y50, DGlider Snippet Record
 
-    ; Capture one key, suppressed (V = suppress, L1 = 1 char, T3 = 3s timeout)
-    Input, pressedKey, V L1 T3
+    ; Capture one key, suppressed by default (L1 = 1 char, T3 = 3s timeout)
+    Input, pressedKey, L1 T3
     Gui, SnipRec:Destroy
 
     if (pressedKey = "") {
@@ -708,11 +713,7 @@ SnippetRecord() {
     safeText := StrReplace(safeText, "`r", "")
     IniWrite, %safeText%, %snippetFile%, Snippets, %pressedKey%
 
-    ; Preview: truncate long strings for the tooltip
-    preview := SubStr(clipText, 1, 40)
-    if (StrLen(clipText) > 40)
-        preview .= "..."
-    Log("SnippetRecord: saved key='" pressedKey "' text='" preview "'")
+    Log("SnippetRecord: saved key='" pressedKey "' (" StrLen(clipText) " chars)")
 }
 
 ; SnippetPaste: pastes the snippet bound to a key into the active window.
@@ -731,7 +732,7 @@ SnippetPaste() {
     Gui, SnipPaste:Show, AutoSize xCenter y50, DGlider Snippet Paste
 
     ; Capture one key, suppressed
-    Input, pressedKey, V L1 T3
+    Input, pressedKey, L1 T3
     Gui, SnipPaste:Destroy
 
     if (pressedKey = "") {
@@ -760,10 +761,7 @@ SnippetPaste() {
     Clipboard := oldClip
     oldClip :=
 
-    preview := SubStr(snippetText, 1, 40)
-    if (StrLen(snippetText) > 40)
-        preview .= "..."
-    Log("SnippetPaste: pasted key='" pressedKey "' text='" preview "'")
+    Log("SnippetPaste: pasted key='" pressedKey "' (" StrLen(snippetText) " chars)")
 }
 
 ; SnippetReset: deletes the snippets.ini file to clear all saved snippets.
